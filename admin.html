@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Greeting Maker – Admin</title>
+<style>
+:root{--bg:#2a0508;--panel:#3b080d;--ink:#f6e3d6;--mut:#c99a8c;--acc:#f3d3c0;--line:#6b1a20}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif;padding:20px 14px}
+main{max-width:860px;margin:auto}h1{margin:0 0 4px;color:var(--acc)}h2{margin:0 0 10px;font-size:18px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:14px}
+label{display:block;font-weight:700;margin:10px 0 6px}
+input{width:100%;padding:10px 12px;border-radius:6px;border:1px solid var(--line);background:#240407;color:var(--ink);font:inherit}
+input:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media(max-width:640px){.g{grid-template-columns:1fr}}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{padding:11px 16px;border-radius:6px;border:0;background:var(--acc);color:#4a0a10;font:700 15px system-ui;cursor:pointer;text-decoration:none;display:inline-block}
+.btn.o{background:transparent;color:var(--ink);border:1px solid var(--acc)}.btn.sm{padding:6px 10px;font-size:13px}
+.mut,small{color:var(--mut)}li{margin:6px 0}[hidden]{display:none!important}
+.sp{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+</style></head><body><main>
+<h1>Greeting Maker admin</h1><p class="mut">Set your Google AdSense and Amazon details, and choose the products shown under each category.</p>
+
+<div class="box" id="lock"><h2 id="lt">Sign in</h2>
+<label for="ae">Admin email</label><input id="ae" type="text" inputmode="email" autocomplete="off" placeholder="you@example.com">
+<label for="pin" id="pl">PIN</label><input id="pin" type="password" autocomplete="off">
+<div class="row" style="margin-top:12px"><button class="btn" id="go">Unlock</button></div><p id="pm" class="mut"></p>
+<small>This keeps casual visitors out of this page. It is not strong security, so don't put it online with secrets in it.</small></div>
+
+<div id="panel" hidden>
+<div class="box"><h2>1. Earnings settings</h2>
+<div class="g"><div><label for="s1">AdSense publisher ID</label><input id="s1" placeholder="ca-pub-1234567890123456"></div>
+<div><label for="s4">Amazon Associates tracking ID</label><input id="s4" placeholder="yourname-21"></div>
+<div><label for="s2">Ad unit ID – box under the controls</label><input id="s2" placeholder="1234567890"></div>
+<div><label for="s3">Ad unit ID – wide ad at the bottom</label><input id="s3" placeholder="1234567890"></div>
+<div><label for="s5">Amazon site</label><input id="s5" placeholder="amazon.in"></div></div></div>
+
+<div class="box"><h2>2. Categories and products</h2>
+<p class="mut" style="margin-top:0">On Amazon, sign in to your Associates account and use the SiteStripe bar at the top of a product page to copy its link. Paste it below.</p>
+<div class="g"><input id="ce" placeholder="Emoji, e.g. 🎁" maxlength="4"><input id="cn" placeholder="New category name"></div>
+<button class="btn sm" id="ca" style="margin-top:8px">Add category</button></div>
+<div id="cats"></div>
+
+<div class="box"><h2>3. Publish</h2>
+<ol><li>Select <b>Download config.js</b>.</li><li>Upload it to the same folder as <code>christmas-greeting-maker.html</code> on your website, replacing the old one.</li><li>Reload the greeting page to see the changes.</li></ol>
+<div class="row"><button class="btn" id="dl">Download config.js</button><label class="btn o" style="margin:0">Open existing config.js<input id="im" type="file" accept=".js" hidden></label><button class="btn o" id="rs">Reset to defaults</button></div>
+<p id="mm" class="mut">Changes are saved in this browser as you type. Only the downloaded file changes your live page.</p></div>
+<button class="btn o sm" id="lo">Sign out</button></div>
+
+<script>
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const DEF=()=>[['🎁','Christmas gifts','christmas gift'],['🎂','Plum cakes & sweets','christmas plum cake'],['🎄','Trees & decorations','christmas tree decorations'],['🎅','Santa caps','santa cap'],['💡','Fairy lights','christmas fairy lights'],['🎀','Gift wrapping','christmas gift wrapping paper']].map(([emoji,name,query])=>({emoji,name,query,products:[]}));
+const BASE=()=>({adsenseClient:'',adSlotSide:'',adSlotBottom:'',amazonTag:'',amazonSite:'amazon.in',categories:DEF()});
+let D;try{D=JSON.parse(localStorage.getItem('cg_draft')||'null')}catch(e){}D=D||BASE();
+const sv=()=>{try{localStorage.setItem('cg_draft',JSON.stringify(D))}catch(e){}};
+const hx=async s=>{try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('cg:'+s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return s}};
+const first=!localStorage.getItem('cg_adm');
+$('lt').textContent=first?'Create your admin sign-in':'Sign in';$('go').textContent=first?'Create sign-in':'Unlock';if(first)$('pl').textContent='Choose a PIN (4+ characters)';
+$('go').onclick=async()=>{const e=$('ae').value.trim().toLowerCase(),p=$('pin').value;
+ if(!/^\S+@\S+\.\S+$/.test(e)){$('pm').textContent='Enter a valid email address.';return}
+ const h=await hx(e+'|'+p),s=localStorage.getItem('cg_adm');
+ if(!s){if(p.length<4){$('pm').textContent='Use at least 4 characters for the PIN.';return}localStorage.setItem('cg_adm',h)}else if(h!==s){$('pm').textContent='Email or PIN is wrong.';return}
+ $('pin').value='';$('lock').hidden=true;$('panel').hidden=false;fill();render()};
+$('lo').onclick=()=>location.reload();
+const F={s1:'adsenseClient',s2:'adSlotSide',s3:'adSlotBottom',s4:'amazonTag',s5:'amazonSite'};
+function fill(){for(const k in F)$(k).value=D[F[k]]||''}
+for(const k in F)$(k).oninput=e=>{D[F[k]]=e.target.value.trim();sv()};
+const amz=q=>`https://www.${D.amazonSite||'amazon.in'}/s?k=${encodeURIComponent(q)}`;
+function render(){$('cats').innerHTML=D.categories.map((c,i)=>`<div class="box"><div class="sp"><h2>${esc(c.emoji)} ${esc(c.name)}</h2><span class="row"><a class="btn o sm" target="_blank" rel="noopener" href="${esc(amz(c.query||c.name))}">Find on Amazon</a><button class="btn o sm" data-dc="${i}">Delete category</button></span></div>
+<ul>${c.products.map((p,j)=>`<li>${esc(p.title)} <small>${esc(p.url.slice(0,50))}</small> <button class="btn o sm" data-dp="${i}.${j}">Remove</button></li>`).join('')||'<li class="mut">No products yet. Visitors see a search link for this category instead.</li>'}</ul>
+<div class="g"><input data-f="t${i}" placeholder="Product name"><input data-f="u${i}" placeholder="Your affiliate link (https://amzn.to/...)"><input data-f="i${i}" placeholder="Image link (optional)"><input data-f="n${i}" placeholder="Price or note (optional)"></div>
+<button class="btn sm" data-ap="${i}" style="margin-top:8px">Add product</button></div>`).join('')}
+document.addEventListener('click',e=>{const d=e.target.dataset;if(!d)return;
+ if(d.dc!==undefined&&confirm('Delete this category and its products?')){D.categories.splice(+d.dc,1);sv();render()}
+ if(d.dp){const[i,j]=d.dp.split('.').map(Number);D.categories[i].products.splice(j,1);sv();render()}
+ if(d.ap!==undefined){const i=+d.ap,v=k=>document.querySelector(`[data-f="${k}${i}"]`).value.trim(),u=v('u'),t=v('t');
+  if(!t||!/^https?:\/\//i.test(u)){alert('Add a product name and a link that starts with https://');return}
+  const im=v('i');D.categories[i].products.push({title:t,url:u,image:/^https?:\/\//i.test(im)?im:'',note:v('n')});sv();render()}});
+$('ca').onclick=()=>{const n=$('cn').value.trim();if(!n)return;D.categories.push({emoji:$('ce').value.trim(),name:n,query:n,products:[]});$('cn').value=$('ce').value='';sv();render()};
+$('dl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['window.SITE_CONFIG = '+JSON.stringify(D,null,2)+';\n'],{type:'text/javascript'}));a.download='config.js';a.click();$('mm').textContent='config.js downloaded. Upload it next to the greeting page.'};
+$('im').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const m=r.result.match(/=\s*(\{[\s\S]*\})\s*;?\s*$/);D=Object.assign(BASE(),JSON.parse(m[1]));if(!D.categories.length)D.categories=DEF();sv();fill();render();$('mm').textContent='config.js loaded.'}catch(x){$('mm').textContent='That file could not be read.'}};r.readAsText(f)};
+$('rs').onclick=()=>{if(confirm('Reset everything in this draft?')){D=BASE();sv();fill();render()}};
+</script></main></body></html>
